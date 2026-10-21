@@ -107,4 +107,4 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "DSH Mobile debug build" \
             --notes "Debug APK built from commit $GITHUB_SHA. For testing only; not a production-signed release." \
-            --prerelease
+            --latest
