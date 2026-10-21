@@ -172,9 +172,9 @@
         style="@style/Widget.Material3.FloatingActionButton.Small.Secondary"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        android:alpha="0.85"
+        android:layout_gravity="start|center_vertical"
+        android:layout_marginStart="6dp"
+        android:alpha="0.6"
         android:contentDescription="@string/action_settings"
         android:src="@drawable/ic_settings"
         android:visibility="gone" />
