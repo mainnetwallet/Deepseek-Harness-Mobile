@@ -19,11 +19,13 @@ object DshConfig {
 
     /**
      * Command that launches the DSH server (inside Termux or Ubuntu).
-     * ASSUMPTION: DSH is installed so that `dsh` is on PATH and accepts --host/--port.
+     * DSH runs from ~/deepseek-harness (no global `dsh` binary); --no-open stops it opening a browser.
+     * The command itself must contain `exec` before the final program (it is not added by the script).
      * Change this single line if your DSH start command differs. It must not contain
      * single quotes (the generated script wraps it in bash -lc '...').
      */
-    const val DSH_LAUNCH_COMMAND = "dsh --host 127.0.0.1 --port 3080"
+    const val DSH_LAUNCH_COMMAND =
+        "cd ~/deepseek-harness && exec node --import tsx/esm apps/cli/src/bin.ts web --host 127.0.0.1 --port 3080 --no-open"
 
     /** Exact, safe one-time setup command shown to the user (never run by the app). */
     const val EXTERNAL_APPS_COMMAND =
