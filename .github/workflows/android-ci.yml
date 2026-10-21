@@ -78,3 +78,33 @@ jobs:
             app/build/reports/lint-results-debug.*
           if-no-files-found: warn
           retention-days: 14
+
+  release:
+    name: Publish APK to GitHub Releases
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download debug APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: DSH-Mobile-debug-apk
+
+      - name: Create or replace the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          test -f app-debug.apk
+          cp app-debug.apk DSH-Mobile-debug.apk
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest DSH-Mobile-debug.apk \
+            --target "$GITHUB_SHA" \
+            --title "DSH Mobile debug build" \
+            --notes "Debug APK built from commit $GITHUB_SHA. For testing only; not a production-signed release." \
+            --prerelease

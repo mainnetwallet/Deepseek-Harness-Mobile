@@ -112,6 +112,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`.
 (Actions tab, Android CI, Run workflow). It uses `contents: read` only, JDK 17 (Temurin), the Android SDK,
 the Gradle wrapper (validated), builds the debug APK, runs unit tests and lint, and uploads:
 
+- a **GitHub Release** named `latest` (pre-release) with `DSH-Mobile-debug.apk`, refreshed on every push to `main`
 - artifact **`DSH-Mobile-debug-apk`** (`app/build/outputs/apk/debug/app-debug.apk`, 30 days; the step fails if the file is missing)
 - artifact `DSH-Mobile-reports` (test and lint reports, always uploaded)
 
@@ -119,7 +120,8 @@ No signing secrets are needed. Actions are pinned to major versions; pin them to
 
 ### Download and install
 
-1. GitHub repo, **Actions**, open the latest successful **Android CI** run.
+0. Easiest: GitHub repo, **Releases**, `latest`, download `DSH-Mobile-debug.apk` directly.
+1. Or: GitHub repo, **Actions**, open the latest successful **Android CI** run.
 2. Under **Artifacts** download `DSH-Mobile-debug-apk` (a zip containing `app-debug.apk`) and unzip it.
 3. Copy `app-debug.apk` to the Galaxy S23 Ultra, open it, and allow *Install unknown apps* for your file manager/browser when asked.
 
