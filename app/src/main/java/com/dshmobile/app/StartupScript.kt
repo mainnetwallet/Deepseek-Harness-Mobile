@@ -120,6 +120,16 @@ exit 0
 
     fun ensureArgs(): List<String> = listOf("-c", ensureCommand())
 
+    /**
+     * Prints the newest "http://127.0.0.1:3080/?token=..." URL that `dsh web` wrote to ~/dsh.log
+     * (empty output when there is none). The token is never logged or displayed by the app.
+     */
+    fun readAuthUrlCommand(): String =
+        "tail -c 200000 \"\$HOME/dsh.log\" 2>/dev/null | " +
+            "grep -ao 'http://127\\.0\\.0\\.1:3080/?token=[A-Za-z0-9._~%-]*' | tail -n 1"
+
+    fun readAuthUrlArgs(): List<String> = listOf("-c", readAuthUrlCommand())
+
     fun startArgs(mode: DshMode): List<String> =
         listOfNotNull(DshConfig.SCRIPT_PATH, mode.scriptArg)
 

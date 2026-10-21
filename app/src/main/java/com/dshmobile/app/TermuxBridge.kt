@@ -88,6 +88,12 @@ class TermuxBridge(context: Context) {
 
     suspend fun ensureScript(): TermuxResult = runAwait(StartupScript.ensureArgs())
     suspend fun startDsh(mode: DshMode): TermuxResult = runAwait(StartupScript.startArgs(mode))
+    /** Latest tokenised DSH URL from the server log, or null (validated by [UrlPolicy.parseAuthUrl]). */
+    suspend fun readAuthUrl(): String? {
+        val r = runAwait(StartupScript.readAuthUrlArgs(), 8_000L)
+        return if (r is TermuxResult.Finished) UrlPolicy.parseAuthUrl(r.stdout) else null
+    }
+
     suspend fun stopDsh(): TermuxResult = runAwait(StartupScript.stopArgs(), 20_000L)
 
     private fun complete(id: Int, result: TermuxResult) {

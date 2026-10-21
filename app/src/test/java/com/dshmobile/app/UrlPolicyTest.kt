@@ -1,6 +1,8 @@
 package com.dshmobile.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,5 +42,14 @@ class UrlPolicyTest {
     @Test fun resourcesMayBeInlineData() {
         assertTrue(UrlPolicy.isAllowedResource("data:image/png;base64,AAAA"))
         assertFalse(UrlPolicy.isAllowedResource("https://cdn.example.com/a.js"))
+    }
+
+    @Test
+    fun parseAuthUrl_acceptsOnlyLocalTokenUrl() {
+        val ok = "http://127.0.0.1:3080/?token=NE5XF-6KblN0RsUHs1DOvb3uSu5FRdtrZsBA8zjg02E"
+        assertEquals(ok, UrlPolicy.parseAuthUrl("\n$ok\n"))
+        assertNull(UrlPolicy.parseAuthUrl(""))
+        assertNull(UrlPolicy.parseAuthUrl("http://evil.example:3080/?token=abc"))
+        assertNull(UrlPolicy.parseAuthUrl("http://127.0.0.1:3080/?token=abc&x=1"))
     }
 }

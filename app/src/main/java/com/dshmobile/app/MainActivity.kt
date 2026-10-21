@@ -279,7 +279,11 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
 
     private suspend fun onServerReady() {
         val current = binding.webView.url
-        if (current == null || !UrlPolicy.isAllowedNavigation(current) || current == "about:blank") {
+        // DSH web needs the token from the URL it printed; fall back to the plain URL if none is found.
+        val authUrl = if (bridge.isInstalled() && bridge.hasRunCommandPermission()) bridge.readAuthUrl() else null
+        if (authUrl != null) {
+            binding.webView.loadUrl(authUrl)
+        } else if (current == null || !UrlPolicy.isAllowedNavigation(current) || current == "about:blank") {
             binding.webView.loadUrl(DshConfig.URL)
         } else {
             binding.webView.reload()

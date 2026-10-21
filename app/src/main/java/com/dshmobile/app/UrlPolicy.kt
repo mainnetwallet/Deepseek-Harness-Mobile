@@ -27,4 +27,10 @@ object UrlPolicy {
     /** Sub-resources may additionally be inline data: URIs (they contact no host). */
     fun isAllowedResource(url: String?): Boolean =
         isAllowedNavigation(url) || (url != null && url.startsWith("data:", ignoreCase = true))
+
+    private val AUTH_URL = Regex("^http://127\\.0\\.0\\.1:3080/\\?token=[A-Za-z0-9._~%-]+$")
+
+    /** Accepts only the exact local tokenised URL printed by `dsh web`; anything else yields null. */
+    fun parseAuthUrl(stdout: String): String? =
+        stdout.lineSequence().map { it.trim() }.lastOrNull { AUTH_URL.matches(it) }
 }
