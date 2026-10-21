@@ -112,7 +112,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`.
 (Actions tab, Android CI, Run workflow). It uses `contents: read` only, JDK 17 (Temurin), the Android SDK,
 the Gradle wrapper (validated), builds the debug APK, runs unit tests and lint, and uploads:
 
-- a **GitHub Release** named `latest` (pre-release) with `DSH-Mobile-debug.apk`, refreshed on every push to `main`
+- a **GitHub Release** per build (tag `build-<run>-<sha>`, APK `DSH-Mobile-debug-<run>-<sha>.apk`), created on every push to `main` or manual run from `main`; older releases are kept
 - artifact **`DSH-Mobile-debug-apk`** (`app/build/outputs/apk/debug/app-debug.apk`, 30 days; the step fails if the file is missing)
 - artifact `DSH-Mobile-reports` (test and lint reports, always uploaded)
 
