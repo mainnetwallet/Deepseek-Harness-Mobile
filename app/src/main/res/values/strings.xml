@@ -28,6 +28,7 @@
     <string name="mode_ubuntu">Ubuntu</string>
     <string name="mode_termux">Termux</string>
     <string name="settings_keep_alive">Keep-alive service</string>
+    <string name="settings_desktop_view">Desktop view</string>
     <string name="mode_saved_hint">Mode saved. Tap Restart DSH to apply it.</string>
     <string name="blocked_external">Blocked: only the local DSH page is allowed</string>
     <string name="service_start_failed">Could not start the keep-alive service</string>

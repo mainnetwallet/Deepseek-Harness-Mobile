@@ -130,6 +130,7 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 binding.swipe.isRefreshing = false
+                if (desktopView) view.evaluateJavascript(DesktopMode.FORCE_VIEWPORT_JS, null)
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -164,8 +165,8 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
             }
         }
 
-        binding.swipe.setOnRefreshListener { web.reload() }
-        binding.swipe.setOnChildScrollUpCallback { _, _ -> web.scrollY > 0 }
+        // Pull-to-refresh is off: scrolling inside DSH (chat, panels) must never reload the page.
+        binding.swipe.isEnabled = false
     }
 
     // ---------------------------------------------------------------- states
@@ -277,7 +278,29 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
         }
     }
 
+    private var desktopView = false
+    private var defaultUserAgent: String? = null
+
+    /** Switches the WebView between mobile and desktop rendering. Reload separately when needed. */
+    private fun applyDesktopView(enabled: Boolean) {
+        val s = binding.webView.settings
+        val base = defaultUserAgent ?: s.userAgentString.also { defaultUserAgent = it }
+        desktopView = enabled
+        s.userAgentString = if (enabled) DesktopMode.userAgent(base) else base
+        s.useWideViewPort = enabled
+        s.loadWithOverviewMode = enabled
+        s.setSupportZoom(enabled)
+        s.builtInZoomControls = enabled
+        s.displayZoomControls = false
+    }
+
+    override fun onDesktopViewChanged(enabled: Boolean) {
+        applyDesktopView(enabled)
+        if (binding.swipe.visibility == View.VISIBLE) binding.webView.reload()
+    }
+
     private suspend fun onServerReady() {
+        applyDesktopView(repo.current().desktopView)
         val current = binding.webView.url
         // DSH web needs the token from the URL it printed; fall back to the plain URL if none is found.
         val authUrl = if (bridge.isInstalled() && bridge.hasRunCommandPermission()) bridge.readAuthUrl() else null

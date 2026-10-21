@@ -14,6 +14,7 @@ class SettingsBottomSheet : BottomSheetDialogFragment() {
     interface Host {
         fun onRestartRequested()
         fun onStopRequested()
+        fun onDesktopViewChanged(enabled: Boolean)
         fun onShowBattery()
         fun onShowHelp()
         fun onCopySetupCommand()
@@ -38,12 +39,19 @@ class SettingsBottomSheet : BottomSheetDialogFragment() {
             val s = repo.current()
             b.modeToggle.check(if (s.mode == DshMode.UBUNTU) R.id.mode_ubuntu_button else R.id.mode_termux_button)
             b.keepAliveSwitch.isChecked = s.keepAlive
+            b.desktopViewSwitch.isChecked = s.desktopView
 
             b.modeToggle.addOnButtonCheckedListener { _, id, checked ->
                 if (!checked) return@addOnButtonCheckedListener
                 val mode = if (id == R.id.mode_ubuntu_button) DshMode.UBUNTU else DshMode.TERMUX
                 viewLifecycleOwner.lifecycleScope.launch { repo.setMode(mode) }
                 Toast.makeText(ctx, R.string.mode_saved_hint, Toast.LENGTH_LONG).show()
+            }
+            b.desktopViewSwitch.setOnCheckedChangeListener { _, checked ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    repo.setDesktopView(checked)
+                    host.onDesktopViewChanged(checked)
+                }
             }
             b.keepAliveSwitch.setOnCheckedChangeListener { _, checked ->
                 viewLifecycleOwner.lifecycleScope.launch { repo.setKeepAlive(checked) }

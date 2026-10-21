@@ -31,6 +31,7 @@ data class DshSettings(
     val onboarded: Boolean = false,
     val userStopped: Boolean = false,
     val keepAlive: Boolean = true,
+    val desktopView: Boolean = false,
 )
 
 class SettingsRepository(context: Context) {
@@ -41,6 +42,7 @@ class SettingsRepository(context: Context) {
         val ONBOARDED = booleanPreferencesKey("onboarded")
         val USER_STOPPED = booleanPreferencesKey("user_stopped")
         val KEEP_ALIVE = booleanPreferencesKey("keep_alive")
+        val DESKTOP_VIEW = booleanPreferencesKey("desktop_view")
     }
 
     val settings: Flow<DshSettings> = store.data
@@ -51,6 +53,7 @@ class SettingsRepository(context: Context) {
                 onboarded = p[Keys.ONBOARDED] ?: false,
                 userStopped = p[Keys.USER_STOPPED] ?: false,
                 keepAlive = p[Keys.KEEP_ALIVE] ?: true,
+                desktopView = p[Keys.DESKTOP_VIEW] ?: false,
             )
         }
 
@@ -59,4 +62,5 @@ class SettingsRepository(context: Context) {
     suspend fun setOnboarded(value: Boolean) = store.edit { it[Keys.ONBOARDED] = value }.let { }
     suspend fun setUserStopped(value: Boolean) = store.edit { it[Keys.USER_STOPPED] = value }.let { }
     suspend fun setKeepAlive(value: Boolean) = store.edit { it[Keys.KEEP_ALIVE] = value }.let { }
+    suspend fun setDesktopView(value: Boolean) = store.edit { it[Keys.DESKTOP_VIEW] = value }.let { }
 }
