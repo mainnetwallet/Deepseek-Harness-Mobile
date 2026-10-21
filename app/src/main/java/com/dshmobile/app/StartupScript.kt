@@ -13,7 +13,7 @@ import java.util.Base64
  *   dsh-start.sh stop     stop only the DSH process this script started
  */
 object StartupScript {
-    const val MARKER = "dsh-mobile-script-v1"
+    const val MARKER = "dsh-mobile-script-v2"
 
     // '§' stands for '$' so the template stays readable inside a Kotlin raw string.
     private val TEMPLATE = """
@@ -91,9 +91,9 @@ if [ "§MODE" = "ubuntu" ]; then
     rm -rf "§LOCKDIR"
     exit 3
   fi
-  nohup proot-distro login ubuntu -- bash -lc 'exec ${DshConfig.DSH_LAUNCH_COMMAND}' >> "§LOG" 2>&1 < /dev/null &
+  nohup proot-distro login ubuntu -- bash -lc '${DshConfig.DSH_LAUNCH_COMMAND}' >> "§LOG" 2>&1 < /dev/null &
 else
-  nohup bash -lc 'exec ${DshConfig.DSH_LAUNCH_COMMAND}' >> "§LOG" 2>&1 < /dev/null &
+  nohup bash -lc '${DshConfig.DSH_LAUNCH_COMMAND}' >> "§LOG" 2>&1 < /dev/null &
 fi
 echo "§! §(proc_start §!)" > "§PIDFILE"
 echo "started (mode §MODE)"
