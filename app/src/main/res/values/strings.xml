@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DSH Mobile</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Welcome to DSH Mobile</string>
+    <string name="onboarding_body">DSH Mobile starts the DSH server on this phone through Termux and shows it in a secure window. DSH only listens on 127.0.0.1:3080, so nothing is exposed to your network.\n\nBefore the first start:\n1. Install Termux from F-Droid (not the Play Store build).\n2. In Termux, run the command below once, then fully close and reopen Termux. This app cannot enable this setting for you.\n3. Tap Grant permissions and allow Run commands in Termux environment and notifications.\n\nDSH Mobile creates ~/dsh-start.sh in Termux automatically. Android cannot guarantee uninterrupted background execution; see the battery checklist in Settings.</string>
+    <string name="action_grant_permissions">Grant permissions</string>
+    <string name="action_continue">Continue</string>
+
+    <!-- Actions -->
+    <string name="action_retry">Retry</string>
+    <string name="action_start">Start DSH</string>
+    <string name="action_open">Open</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_close">Close</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_copy_command">Copy setup command</string>
+    <string name="action_open_termux">Open Termux</string>
+    <string name="action_troubleshooting">Troubleshooting</string>
+    <string name="action_restart">Restart DSH</string>
+    <string name="action_stop_dsh">Stop DSH</string>
+    <string name="action_battery">Battery checklist (Samsung One UI)</string>
+    <string name="command_copied">Command copied</string>
+
+    <!-- Settings -->
+    <string name="settings_mode">Run DSH in</string>
+    <string name="mode_ubuntu">Ubuntu</string>
+    <string name="mode_termux">Termux</string>
+    <string name="settings_keep_alive">Keep-alive service</string>
+    <string name="mode_saved_hint">Mode saved. Tap Restart DSH to apply it.</string>
+    <string name="blocked_external">Blocked: only the local DSH page is allowed</string>
+    <string name="service_start_failed">Could not start the keep-alive service</string>
+
+    <!-- States -->
+    <string name="state_checking_title">Checking DSH</string>
+    <string name="state_checking_detail">Looking for a server on 127.0.0.1:3080</string>
+    <string name="state_script_title">Preparing Termux</string>
+    <string name="state_script_detail">Creating or verifying ~/dsh-start.sh</string>
+    <string name="state_waiting_title">Starting DSH</string>
+    <string name="state_waiting_detail">Mode: %1$s. Waiting for the server, %2$d s left.</string>
+    <string name="state_timeout_title">DSH did not start in time</string>
+    <string name="state_timeout_detail">The server did not answer within 90 seconds. Check ~/dsh.log in Termux, then tap Retry.</string>
+    <string name="state_lost_title">Connection lost</string>
+    <string name="state_lost_detail">The DSH server is not answering. Tap Retry to start it again.</string>
+    <string name="state_no_termux_title">Termux is not installed</string>
+    <string name="state_no_termux_detail">Install Termux from F-Droid, then tap Retry.</string>
+    <string name="state_restarting_title">Restarting DSH</string>
+    <string name="state_stopping_title">Stopping DSH</string>
+    <string name="state_stopped_title">DSH is stopped</string>
+    <string name="state_stopped_detail">It will not restart automatically. Tap Start DSH when you want it again.</string>
+
+    <!-- Errors -->
+    <string name="err_termux_title">Termux needs one-time setup</string>
+    <string name="err_permission_detail">Android has not granted Run commands in Termux environment to this app. Allow it in the permission prompt or in App info, Permissions, then tap Retry.</string>
+    <string name="err_external_detail">Termux did not accept the command. Run the command below once inside Termux, fully close and reopen Termux, then tap Retry. This app cannot change that setting itself.</string>
+    <string name="err_generic_detail">Termux could not run the command. Open Termux once, make sure it is up to date, run the setup command below, then tap Retry.</string>
+    <string name="err_command_title">DSH could not be started</string>
+    <string name="err_script_creation">The startup script could not be created in Termux. Open Termux, check free storage, and tap Retry.</string>
+    <string name="err_no_proot">Ubuntu mode needs proot-distro with an Ubuntu install. Open Troubleshooting, or switch to Termux mode in Settings.</string>
+    <string name="err_start_failed">The startup script ended with code %1$d. Check ~/dsh.log in Termux.</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">DSH keep-alive</string>
+    <string name="notif_channel_desc">Shows that the local DSH server is being kept running</string>
+    <string name="notif_status_checking">Checking the DSH server</string>
+    <string name="notif_status_running">DSH is running on 127.0.0.1:3080</string>
+    <string name="notif_status_recovering">DSH stopped answering, restarting</string>
+    <string name="notif_status_failed">DSH is not responding. Open the app to retry.</string>
+
+    <!-- Dialogs -->
+    <string name="battery_title">Samsung One UI battery checklist</string>
+    <string name="battery_body">Android and One UI may stop background apps; these steps reduce that, they do not guarantee it.\n\n1. Settings, Apps, Termux, Battery: choose Unrestricted. Do the same for DSH Mobile.\n2. Settings, Battery, Background usage limits: turn off Put unused apps to sleep, and remove Termux and DSH Mobile from Sleeping apps and Deep sleeping apps.\n3. Add Termux and DSH Mobile to Never sleeping apps.\n4. Pull down the Termux notification and tap Acquire wakelock.\n5. Keep the DSH Mobile notification visible; do not swipe the app away from Recents with a force stop.\n6. Optional, with ADB from a computer: disable the Android 12+ phantom process killer (see the README).</string>
+    <string name="battery_open_settings">Battery settings</string>
+    <string name="battery_open_app_info">App info</string>
+    <string name="help_title">Troubleshooting</string>
+    <string name="help_body">Check these inside Termux:\n\n1. Ubuntu installed: proot-distro list (ubuntu should be installed). Install: pkg install proot-distro, then proot-distro install ubuntu.\n2. Node.js and npm in Ubuntu: proot-distro login ubuntu -- bash -lc \'node -v &amp;&amp; npm -v\'. Install inside Ubuntu: apt update &amp;&amp; apt install -y nodejs npm.\n3. DSH installed: in Ubuntu run dsh --help (or the command your DSH uses).\n4. Read the log: tail -n 50 ~/dsh.log\n5. Port check: the server must answer on http://127.0.0.1:3080\n6. Permission errors: run the setup command from this app once in Termux, fully close and reopen Termux, and allow Run commands in Termux environment for DSH Mobile.\n7. Termux killed by Android: follow the battery checklist.</string>
+</resources>
