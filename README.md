@@ -80,7 +80,7 @@ sequenceDiagram
 | Phone | Android 8.0 (API 26) or newer, about 3 GB free storage for Ubuntu and DSH |
 | Termux | **From F-Droid or GitHub**, not the Google Play build |
 | Node.js | 22.19 or newer, or 24+ (required by DeepSeek Harness) |
-| DeepSeek Harness | A checkout in `~/deepseek-harness` with dependencies installed |
+| DeepSeek Harness | A checkout of [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) in `~/deepseek-harness` with dependencies installed |
 
 ## Installation guide
 
@@ -121,7 +121,7 @@ Put DeepSeek Harness in `~/deepseek-harness` and install its dependencies:
 
 ```sh
 cd ~
-git clone <your-deepseek-harness-repository-url> deepseek-harness
+git clone https://github.com/deepseek-ai/deepseek-harness.git deepseek-harness
 cd deepseek-harness
 pnpm install
 ```
