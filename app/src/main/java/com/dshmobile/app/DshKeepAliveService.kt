@@ -78,7 +78,7 @@ class DshKeepAliveService : Service() {
                     return@launch
                 }
                 renewWakeLock()
-                if (ServerProbe.isUpAsync()) {
+                if (ServerProbe.isUpConfirmedAsync()) {
                     policy.onServerUp()
                     updateStatus(R.string.notif_status_running)
                 } else {
@@ -87,7 +87,7 @@ class DshKeepAliveService : Service() {
                             updateStatus(R.string.notif_status_recovering)
                             // The script refuses to start a second process if one is already starting or running.
                             bridge.run(StartupScript.ensureArgs()) {
-                                bridge.run(StartupScript.startArgs(settings.mode)) { }
+                                bridge.launchDsh(settings.mode) { }
                             }
                         }
                         RecoveryPolicy.Decision.GIVE_UP -> updateStatus(R.string.notif_status_failed)

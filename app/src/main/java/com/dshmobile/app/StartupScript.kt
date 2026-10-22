@@ -8,12 +8,15 @@ import java.util.Base64
  * content is ever required.
  *
  * Script usage:
- *   dsh-start.sh          start DSH in Termux
- *   dsh-start.sh ubuntu   start DSH inside Ubuntu (proot-distro)
+ *   dsh-start.sh          start DSH in Termux and stay alive while it runs
+ *   dsh-start.sh ubuntu   start DSH inside Ubuntu (proot-distro) and stay alive while it runs
  *   dsh-start.sh stop     stop only the DSH process this script started
+ *
+ * A start therefore does NOT return while the server runs; callers must not wait for it (see
+ * [TermuxBridge.launchDsh]). That is deliberate: a running Termux task keeps Termux's foreground service alive.
  */
 object StartupScript {
-    const val MARKER = "dsh-mobile-script-v4"
+    const val MARKER = "dsh-mobile-script-v5"
 
     // '§' stands for '$' so the template stays readable inside a Kotlin raw string.
     private val TEMPLATE = """
@@ -75,26 +78,35 @@ if is_up; then
   exit 0
 fi
 
-if [ -d "§LOCKDIR" ]; then
-  mtime="§(stat -c %Y "§LOCKDIR" 2>/dev/null || echo 0)"
-  age="§(( §(date +%s) - mtime ))"
-  # A fresh lock counts while the pid file does not exist yet (the instant right after the lock is taken) or
-  # while the process this script started is still alive. A lock left behind by a crashed start never blocks a retry.
-  if [ ! -r "§PIDFILE" ] && [ "§age" -lt 10 ]; then
+# A server this script started is still booting, or is only briefly busy: never kill it for that.
+if pid_is_ours; then
+  pmtime="§(stat -c %Y "§PIDFILE" 2>/dev/null || echo 0)"
+  page="§(( §(date +%s) - pmtime ))"
+  if [ "§page" -lt 180 ]; then
     echo "start already in progress"
     exit 0
   fi
-  if [ "§age" -lt 60 ] && pid_is_ours; then
+  # Old enough to be up yet not answering: confirm over several seconds before treating it as hung.
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    if is_up; then
+      echo "DSH already responding on §HOST:§PORT"
+      exit 0
+    fi
+  done
+  stop_dsh
+fi
+
+# Short-lived lock that only serialises two launches racing each other; it is dropped once the pid file exists.
+if [ -d "§LOCKDIR" ]; then
+  mtime="§(stat -c %Y "§LOCKDIR" 2>/dev/null || echo 0)"
+  age="§(( §(date +%s) - mtime ))"
+  if [ "§age" -lt 10 ]; then
     echo "start already in progress"
     exit 0
   fi
   rm -rf "§LOCKDIR"
 fi
-
-if pid_is_ours; then
-  stop_dsh
-fi
-
 mkdir "§LOCKDIR" 2>/dev/null || { echo "start already in progress"; exit 0; }
 cd "§HOME" || { rm -rf "§LOCKDIR"; exit 1; }
 
@@ -113,18 +125,34 @@ else
 fi
 DPID="§!"
 echo "§DPID §(proc_start "§DPID")" > "§PIDFILE"
+rm -rf "§LOCKDIR"
+
+# IMPORTANT: this script now stays alive for as long as the server runs. Termux stops its own foreground
+# service as soon as no task, session or wake lock is left, and Android then kills the orphaned server.
+# Being the running task (plus holding the Termux wake lock) keeps Termux, and with it DSH, alive.
+if command -v termux-wake-lock >/dev/null 2>&1; then termux-wake-lock >/dev/null 2>&1 || true; fi
+
+finish() {
+  if [ -r "§PIDFILE" ]; then
+    read -r p _ < "§PIDFILE"
+    if [ "§p" = "§DPID" ]; then rm -f "§PIDFILE"; fi
+  fi
+  if command -v termux-wake-unlock >/dev/null 2>&1; then termux-wake-unlock >/dev/null 2>&1 || true; fi
+}
 
 # If the launch command dies right away (command not found, bad flag, ...), say so instead of
 # letting the app wait for its whole timeout.
 sleep 3
 if ! kill -0 "§DPID" 2>/dev/null; then
   echo "DSH exited right after launch; see §LOG" >&2
-  rm -f "§PIDFILE"
-  rm -rf "§LOCKDIR"
+  finish
   exit 4
 fi
 echo "started (mode §MODE)"
-exit 0
+wait "§DPID"
+code="§?"
+finish
+exit "§code"
 """.trimStart().replace('§', '$').replace("\r\n", "\n")
 
     /** Full script text. */

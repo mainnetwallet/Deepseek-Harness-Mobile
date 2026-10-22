@@ -144,7 +144,8 @@ sequenceDiagram
     App->>T: dsh-start.sh ubuntu
     T->>S: run
     S->>D: nohup proot-distro login ubuntu -- bash -lc "cd ~/deepseek-harness && exec node ... web"
-    S-->>App: "started" (or an error code)
+    Note over S,T: the script stays running while DSH runs, so Termux stays a foreground app
+    S-->>App: only if it fails early (exit code); otherwise it keeps running
     loop every 2 s, up to 90 s
         App->>D: GET http://127.0.0.1:3080/
     end
@@ -287,6 +288,12 @@ tail -n 50 ~/dsh.log      # server log
 ## Keeping it alive
 
 Android cannot guarantee uninterrupted background execution. These steps reduce the chance of Termux being killed.
+
+How DSH Mobile helps: `~/dsh-start.sh` keeps running for as long as the DSH server does, and takes the Termux wake
+lock (`termux-wake-lock`) while it runs. Termux stops its own foreground service as soon as it has no task, session
+or wake lock, and Android then kills the leftover server, so a start script that exits straight after launching DSH
+makes DSH vanish after a while in the background. After updating the app, tap **Restart DSH** once so the server is
+started by the new script.
 
 1. Settings, Apps, **Termux**, Battery: **Unrestricted**. Do the same for **DSH Mobile**.
 2. Settings, Battery, Background usage limits: turn off *Put unused apps to sleep*, remove both apps from

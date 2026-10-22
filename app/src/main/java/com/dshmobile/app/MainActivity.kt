@@ -250,26 +250,29 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
             }
 
             val mode = repo.current().mode
-            val start = bridge.startDsh(mode)
-            if (start is TermuxResult.Failed) {
-                showTermuxFailure(start.reason)
-                return@launch
-            }
-            if (start is TermuxResult.Finished && start.exitCode != 0) {
-                showCommandError(
-                    when (start.exitCode) {
-                        3 -> getString(R.string.err_no_proot)
-                        4 -> getString(R.string.err_dsh_exited)
-                        else -> getString(R.string.err_start_failed, start.exitCode)
-                    },
-                )
-                return@launch
-            }
+            // The start script keeps running while the server does, so it is launched and then watched, not awaited.
+            var launchResult: TermuxResult? = null
+            bridge.launchDsh(mode) { launchResult = it }
 
             val deadline = SystemClock.elapsedRealtime() + DshConfig.LOAD_TIMEOUT_MS
             while (isActive && SystemClock.elapsedRealtime() < deadline) {
                 if (ServerProbe.isUpAsync()) {
                     onServerReady()
+                    return@launch
+                }
+                val ended = launchResult
+                if (ended is TermuxResult.Failed) {
+                    showTermuxFailure(ended.reason)
+                    return@launch
+                }
+                if (ended is TermuxResult.Finished && ended.exitCode != 0) {
+                    showCommandError(
+                        when (ended.exitCode) {
+                            3 -> getString(R.string.err_no_proot)
+                            4 -> getString(R.string.err_dsh_exited)
+                            else -> getString(R.string.err_start_failed, ended.exitCode)
+                        },
+                    )
                     return@launch
                 }
                 val left = ((deadline - SystemClock.elapsedRealtime()) / 1000).coerceAtLeast(0)
@@ -455,7 +458,7 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
                 showStopped()
                 return@launch
             }
-            if (!ServerProbe.isUpAsync()) {
+            if (!ServerProbe.isUpConfirmedAsync()) {
                 beginStart()
                 return@launch
             }

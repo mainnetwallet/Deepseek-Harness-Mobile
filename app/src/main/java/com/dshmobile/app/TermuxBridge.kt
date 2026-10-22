@@ -78,16 +78,28 @@ class TermuxBridge(context: Context) {
             return
         }
 
-        handler.postDelayed({
-            complete(id, TermuxResult.Failed(TermuxResult.Reason.NO_RESULT, "Termux did not report a result"))
-        }, timeoutMs)
+        // A non-positive timeout means "no timer": a long-running task reports only when it ends.
+        if (timeoutMs > 0) {
+            handler.postDelayed({
+                complete(id, TermuxResult.Failed(TermuxResult.Reason.NO_RESULT, "Termux did not report a result"))
+            }, timeoutMs)
+        }
     }
 
     suspend fun runAwait(args: List<String>, timeoutMs: Long = DshConfig.TERMUX_RESULT_TIMEOUT_MS): TermuxResult =
         suspendCancellableCoroutine { cont -> run(args, timeoutMs) { cont.resume(it) } }
 
     suspend fun ensureScript(): TermuxResult = runAwait(StartupScript.ensureArgs())
-    suspend fun startDsh(mode: DshMode): TermuxResult = runAwait(StartupScript.startArgs(mode))
+
+    /**
+     * Starts DSH as a long-running Termux task. The start script stays alive while the server runs (that keeps
+     * Termux's foreground service, and therefore DSH, from being stopped), so this never waits for it:
+     * [onResult] fires on the main thread only when the script ends, which is either an early start failure
+     * or, much later, the server stopping.
+     */
+    fun launchDsh(mode: DshMode, onResult: (TermuxResult) -> Unit) =
+        run(StartupScript.startArgs(mode), 0L, onResult)
+
     /** Latest tokenised DSH URL from the server log, or null (validated by [UrlPolicy.parseAuthUrl]). */
     suspend fun readAuthUrl(): String? {
         val r = runAwait(StartupScript.readAuthUrlArgs(), 8_000L)
