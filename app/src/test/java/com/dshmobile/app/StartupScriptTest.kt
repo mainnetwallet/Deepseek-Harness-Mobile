@@ -31,13 +31,6 @@ class StartupScriptTest {
         assertTrue(script.contains("MODE=\"\$" + "{1:-termux}\""))
     }
 
-    @Test fun scriptTreatsZombiesAsDeadAndStaleLockDoesNotBlockRetry() {
-        // A killed server can linger as a zombie; it must not count as "our process is alive".
-        assertTrue(script.contains("!= \"Z\""))
-        // A leftover lock only blocks a start while the pid file is missing or our process is alive.
-        assertTrue(script.contains("[ ! -r \"\$PIDFILE\" ] && [ \"\$age\" -lt 10 ]"))
-    }
-
     @Test fun scriptOnlyStopsItsOwnProcess() {
         assertTrue(script.contains("pid_is_ours"))
         assertFalse(script.contains("killall"))
@@ -55,8 +48,11 @@ class StartupScriptTest {
     }
 
     @Test fun crashedStartDoesNotBlockRetry() {
-        // A lock only blocks while the process we started is alive (or is under 10 s old).
-        assertTrue(script.contains("pid_is_ours; }; then"))
+        // A lock only blocks while the process we started is alive, or while the pid file does not exist yet.
+        assertTrue(script.contains("[ \"\$age\" -lt 60 ] && pid_is_ours; then"))
+        assertTrue(script.contains("[ ! -r \"\$PIDFILE\" ] && [ \"\$age\" -lt 10 ]"))
+        // A killed server can linger as a zombie; it must not count as "our process is alive".
+        assertTrue(script.contains("!= \"Z\""))
         assertTrue(script.contains("exit 4"))
         assertTrue(script.contains("kill -0 \"\$DPID\""))
     }
