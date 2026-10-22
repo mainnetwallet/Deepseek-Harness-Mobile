@@ -379,9 +379,13 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
             binding.webView.loadUrl("about:blank")
             render(getString(R.string.state_stopping_title), null, progress = true)
             bridge.stopDsh()
-            render(getString(R.string.state_stopped_title), getString(R.string.state_stopped_detail),
-                retryLabel = getString(R.string.action_start))
+            showStopped()
         }
+    }
+
+    private fun showStopped() {
+        render(getString(R.string.state_stopped_title), getString(R.string.state_stopped_detail),
+            retryLabel = getString(R.string.action_start))
     }
 
     override fun onShowBattery() {
@@ -445,7 +449,12 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
         if (now - lastRevalidate < REVALIDATE_INTERVAL_MS) return
         lastRevalidate = now
         lifecycleScope.launch {
-            if (repo.current().userStopped) return@launch
+            if (repo.current().userStopped) {
+                // Stopped from the notification while the page was open: do not leave a dead page on screen.
+                binding.webView.loadUrl("about:blank")
+                showStopped()
+                return@launch
+            }
             if (!ServerProbe.isUpAsync()) {
                 beginStart()
                 return@launch
