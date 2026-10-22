@@ -42,6 +42,30 @@ class StartupScriptTest {
         assertFalse(script.contains("0.0.0.0"))
     }
 
+    @Test fun stopKillsTheWholeProcessTree() {
+        assertTrue(script.contains("kill_tree()"))
+        assertTrue(script.contains("pgrep -P"))
+    }
+
+    @Test fun crashedStartDoesNotBlockRetry() {
+        // A lock only blocks while the process we started is alive (or is under 10 s old).
+        assertTrue(script.contains("pid_is_ours; }; then"))
+        assertTrue(script.contains("exit 4"))
+        assertTrue(script.contains("kill -0 \"\$DPID\""))
+    }
+
+    @Test fun logIsBoundedAndAuthUrlReadFromWholeLog() {
+        assertTrue(script.contains("5242880"))
+        assertFalse(StartupScript.readAuthUrlCommand().contains("tail -c"))
+        assertTrue(StartupScript.readAuthUrlCommand().contains("dsh.log"))
+    }
+
+    @Test fun launchCommandRunsFromTheHarnessWithoutOpeningABrowser() {
+        assertTrue(DshConfig.DSH_LAUNCH_COMMAND.contains("--no-open"))
+        assertTrue(DshConfig.DSH_LAUNCH_COMMAND.contains("exec "))
+        assertTrue(DshConfig.DSH_LAUNCH_COMMAND.contains("--host ${DshConfig.HOST} --port ${DshConfig.PORT}"))
+    }
+
     @Test fun launchCommandHasNoSingleQuote() {
         assertFalse(DshConfig.DSH_LAUNCH_COMMAND.contains('\''))
     }

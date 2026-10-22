@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// CI passes its run number so every build has a distinct, increasing version.
+val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+
 android {
     namespace = "com.dshmobile.app"
     compileSdk = 34
@@ -11,8 +14,23 @@ android {
         applicationId = "com.dshmobile.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = ciRunNumber ?: 1
+        versionName = "1.0.${ciRunNumber ?: 0}"
+    }
+
+    // CI builds must all be signed with the SAME key, otherwise Android refuses to update the app
+    // ("App not installed") because every fresh CI machine would otherwise invent a new debug key.
+    signingConfigs {
+        getByName("debug") {
+            val keystore = System.getenv("DSH_DEBUG_KEYSTORE")
+            val password = System.getenv("DSH_DEBUG_KEYSTORE_PASSWORD")
+            if (!keystore.isNullOrBlank() && !password.isNullOrBlank()) {
+                storeFile = file(keystore)
+                storePassword = password
+                keyAlias = "dsh-debug"
+                keyPassword = password
+            }
+        }
     }
 
     buildTypes {

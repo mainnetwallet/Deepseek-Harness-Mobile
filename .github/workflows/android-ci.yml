@@ -38,6 +38,21 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
+      - name: Restore stable debug signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.DSH_DEBUG_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.DSH_DEBUG_KEYSTORE_PASSWORD }}
+        run: |
+          set -eu
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ]; then
+            printf %s "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dsh-debug.keystore"
+            echo "DSH_DEBUG_KEYSTORE=$RUNNER_TEMP/dsh-debug.keystore" >> "$GITHUB_ENV"
+            echo "DSH_DEBUG_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "Using the stable debug key."
+          else
+            echo "No stable key configured; Gradle will generate a throwaway debug key."
+          fi
+
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
 

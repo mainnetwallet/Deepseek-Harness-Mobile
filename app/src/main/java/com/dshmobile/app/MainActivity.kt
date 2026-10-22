@@ -41,7 +41,12 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     private val permissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+            // Once Run-commands is granted, carry on by itself instead of waiting for a manual Retry.
+            if (grants[TermuxBridge.PERMISSION_RUN_COMMAND] == true) {
+                lifecycleScope.launch { if (repo.current().onboarded) beginStart() }
+            }
+        }
 
     private val fileChooser =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -252,7 +257,11 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
             }
             if (start is TermuxResult.Finished && start.exitCode != 0) {
                 showCommandError(
-                    if (start.exitCode == 3) getString(R.string.err_no_proot) else getString(R.string.err_start_failed, start.exitCode),
+                    when (start.exitCode) {
+                        3 -> getString(R.string.err_no_proot)
+                        4 -> getString(R.string.err_dsh_exited)
+                        else -> getString(R.string.err_start_failed, start.exitCode)
+                    },
                 )
                 return@launch
             }
@@ -279,6 +288,8 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
     }
 
     private var desktopView = false
+    private var lastAuthUrl: String? = null
+    private var lastRevalidate = 0L
     private var defaultUserAgent: String? = null
 
     /** Switches the WebView between mobile and desktop rendering. Reload separately when needed. */
@@ -305,6 +316,7 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
         // DSH web needs the token from the URL it printed; fall back to the plain URL if none is found.
         val authUrl = if (bridge.isInstalled() && bridge.hasRunCommandPermission()) bridge.readAuthUrl() else null
         if (authUrl != null) {
+            lastAuthUrl = authUrl
             binding.webView.loadUrl(authUrl)
         } else if (current == null || !UrlPolicy.isAllowedNavigation(current) || current == "about:blank") {
             binding.webView.loadUrl(DshConfig.URL)
@@ -350,6 +362,7 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
     // ---------------------------------------------------------------- Host actions
 
     override fun onRestartRequested() {
+        startJob?.cancel()
         lifecycleScope.launch {
             render(getString(R.string.state_restarting_title), null, progress = true)
             bridge.stopDsh()
@@ -419,6 +432,32 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
     override fun onResume() {
         super.onResume()
         binding.webView.onResume()
+        revalidateServer()
+    }
+
+    /**
+     * Coming back to the app: if the server died while we were away, start it again; if it was restarted
+     * (new token), load the new tokenised URL so the page does not stay on a dead session. Throttled.
+     */
+    private fun revalidateServer() {
+        if (binding.swipe.visibility != View.VISIBLE) return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastRevalidate < REVALIDATE_INTERVAL_MS) return
+        lastRevalidate = now
+        lifecycleScope.launch {
+            if (repo.current().userStopped) return@launch
+            if (!ServerProbe.isUpAsync()) {
+                beginStart()
+                return@launch
+            }
+            if (bridge.isInstalled() && bridge.hasRunCommandPermission()) {
+                val url = bridge.readAuthUrl()
+                if (url != null && url != lastAuthUrl) {
+                    lastAuthUrl = url
+                    binding.webView.loadUrl(url)
+                }
+            }
+        }
     }
 
     override fun onPause() {
@@ -433,5 +472,9 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Host {
         (binding.webView.parent as? android.view.ViewGroup)?.removeView(binding.webView)
         binding.webView.destroy()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val REVALIDATE_INTERVAL_MS = 20_000L
     }
 }

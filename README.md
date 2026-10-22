@@ -16,8 +16,9 @@ minSdk 26, targetSdk 34, Java 17. Dependencies: AndroidX, Material Components, A
 - Automatic creation of `~/dsh-start.sh` (executable) whenever it is missing or outdated
 - Ubuntu mode (default, via `proot-distro`) and Termux mode, switchable in Settings
 - Polling of `127.0.0.1:3080`, loading screen with 90 s timeout and Retry
-- Secure WebView: JavaScript + DOM storage, file chooser, back navigation, pull-to-refresh,
-  navigation and sub-resource blocking for every origin except `http://127.0.0.1:3080`
+- Secure WebView: JavaScript + DOM storage, file chooser, back navigation,
+  navigation and sub-resource blocking for every origin except `http://127.0.0.1:3080`; pull-to-refresh is off
+  (scrolling inside DSH never reloads the page); optional **Desktop view** (desktop user agent + 1024 px viewport)
 - Material 3 settings bottom sheet, persistent DataStore settings
 - `DshKeepAliveService` foreground service (type `specialUse`) with persistent Open / Stop notification,
   bounded partial WakeLock, server check every 15 s, bounded recovery (3 attempts, spaced), no duplicate processes
@@ -37,7 +38,8 @@ being stopped; they do not prevent it.
 | `MainActivity.kt` | State machine (onboarding, loading, web, errors), WebView, dialogs |
 | `DshKeepAliveService.kt` | Foreground service, WakeLock, health checks, recovery |
 | `SettingsBottomSheet.kt` | Material 3 settings |
-| `Settings.kt` | DataStore-backed settings (mode, onboarded, userStopped, keepAlive) |
+| `Settings.kt` | DataStore-backed settings (mode, onboarded, userStopped, keepAlive, desktopView) |
+| `DesktopMode.kt` | Desktop user agent and viewport script for the Desktop view option |
 | `UrlPolicy.kt`, `RecoveryPolicy.kt`, `ServerProbe.kt` | Pure, unit-tested helpers |
 
 ```
@@ -48,21 +50,26 @@ app/src/test/java/com/dshmobile/app/   unit tests
 gradle/wrapper/                        Gradle 8.7 wrapper
 ```
 
-### Assumption you must check: how DSH is launched
+### How DSH is launched
 
-`DshConfig.DSH_LAUNCH_COMMAND` is `dsh --host 127.0.0.1 --port 3080`. If your DSH starts differently,
-change that one constant (no single quotes in it). It is executed as `bash -lc 'exec <command>'` in Termux or in Ubuntu.
+`DshConfig.DSH_LAUNCH_COMMAND` is
+`cd ~/deepseek-harness && exec node --import tsx/esm apps/cli/src/bin.ts web --host 127.0.0.1 --port 3080 --no-open`.
+If your DSH lives elsewhere, change that one constant (no single quotes in it; keep `exec` before the final program).
+It is executed as `bash -lc '<command>'` in Termux or in Ubuntu. `dsh web` protects itself with a token: the app reads the
+newest `http://127.0.0.1:3080/?token=...` line from `~/dsh.log` and opens that URL (the token is never shown or logged by the app).
+If the launch command exits right after starting, the app reports it immediately instead of waiting for the timeout.
 
 ## Setup on the phone
 
 1. Install **Termux from F-Droid** (the Play Store build is outdated and will not work).
-2. In Termux set up Ubuntu, Node.js, npm and DSH:
+2. In Termux set up Ubuntu, Node.js (22.19+ or 24+), npm and DSH:
    ```
    pkg update && pkg install -y proot-distro
    proot-distro install ubuntu
    proot-distro login ubuntu -- bash -lc 'apt update && apt install -y nodejs npm && node -v && npm -v'
    ```
-   Then install DSH inside Ubuntu the way DSH documents, and verify `dsh --help` works there.
+   Then put DeepSeek Harness in `~/deepseek-harness` inside Ubuntu (with its dependencies installed) and verify
+   `cd ~/deepseek-harness && node --import tsx/esm apps/cli/src/bin.ts web --help` works there.
 3. **One-time** Termux setting (the app cannot grant this itself). Run once in Termux, then fully close and reopen Termux:
    ```
    mkdir -p ~/.termux && touch ~/.termux/termux.properties && { grep -qxF 'allow-external-apps=true' ~/.termux/termux.properties || echo 'allow-external-apps=true' >> ~/.termux/termux.properties; }
@@ -116,11 +123,15 @@ the Gradle wrapper (validated), builds the debug APK, runs unit tests and lint, 
 - artifact **`DSH-Mobile-debug-apk`** (`app/build/outputs/apk/debug/app-debug.apk`, 30 days; the step fails if the file is missing)
 - artifact `DSH-Mobile-reports` (test and lint reports, always uploaded)
 
-No signing secrets are needed. Actions are pinned to major versions; pin them to commit SHAs if your policy requires it.
+**Stable signing key (needed to update the app in place).** Without it every CI run invents a new debug key and Android
+refuses to install a build over the previous one ("App not installed"). The workflow therefore signs with the key stored in
+the repository secrets `DSH_DEBUG_KEYSTORE_B64` (base64 keystore, alias `dsh-debug`) and `DSH_DEBUG_KEYSTORE_PASSWORD`.
+If they are missing it falls back to a throwaway key and you must uninstall before installing the next build. Each CI build
+also gets `versionCode` = run number. Actions are pinned to major versions; pin them to commit SHAs if your policy requires it.
 
 ### Download and install
 
-0. Easiest: GitHub repo, **Releases**, `latest`, download `DSH-Mobile-debug.apk` directly.
+0. Easiest: GitHub repo, **Releases**, open the newest entry (marked Latest) and download its `.apk`.
 1. Or: GitHub repo, **Actions**, open the latest successful **Android CI** run.
 2. Under **Artifacts** download `DSH-Mobile-debug-apk` (a zip containing `app-debug.apk`) and unzip it.
 3. Copy `app-debug.apk` to the Galaxy S23 Ultra, open it, and allow *Install unknown apps* for your file manager/browser when asked.

@@ -59,6 +59,7 @@
     <string name="err_command_title">DSH could not be started</string>
     <string name="err_script_creation">The startup script could not be created in Termux. Open Termux, check free storage, and tap Retry.</string>
     <string name="err_no_proot">Ubuntu mode needs proot-distro with an Ubuntu install. Open Troubleshooting, or switch to Termux mode in Settings.</string>
+    <string name="err_dsh_exited">DSH stopped right after it was launched. Check ~/dsh.log in Termux (is the launch command in DshConfig correct, and is Node.js installed?), then tap Retry.</string>
     <string name="err_start_failed">The startup script ended with code %1$d. Check ~/dsh.log in Termux.</string>
 
     <!-- Notification -->
@@ -75,5 +76,5 @@
     <string name="battery_open_settings">Battery settings</string>
     <string name="battery_open_app_info">App info</string>
     <string name="help_title">Troubleshooting</string>
-    <string name="help_body">Check these inside Termux:\n\n1. Ubuntu installed: proot-distro list (ubuntu should be installed). Install: pkg install proot-distro, then proot-distro install ubuntu.\n2. Node.js and npm in Ubuntu: proot-distro login ubuntu -- bash -lc \'node -v &amp;&amp; npm -v\'. Install inside Ubuntu: apt update &amp;&amp; apt install -y nodejs npm.\n3. DSH installed: in Ubuntu run dsh --help (or the command your DSH uses).\n4. Read the log: tail -n 50 ~/dsh.log\n5. Port check: the server must answer on http://127.0.0.1:3080\n6. Permission errors: run the setup command from this app once in Termux, fully close and reopen Termux, and allow Run commands in Termux environment for DSH Mobile.\n7. Termux killed by Android: follow the battery checklist.</string>
+    <string name="help_body">Check these inside Termux:\n\n1. Ubuntu installed: proot-distro list (ubuntu should be installed). Install: pkg install proot-distro, then proot-distro install ubuntu.\n2. Node.js and npm in Ubuntu: proot-distro login ubuntu -- bash -lc \'node -v &amp;&amp; npm -v\'. Install inside Ubuntu: apt update &amp;&amp; apt install -y nodejs npm.\n3. DSH installed: in Ubuntu run cd ~/deepseek-harness &amp;&amp; node --import tsx/esm apps/cli/src/bin.ts web --help\n4. Read the log: tail -n 50 ~/dsh.log\n5. Port check: the server must answer on http://127.0.0.1:3080\n6. Permission errors: run the setup command from this app once in Termux, fully close and reopen Termux, and allow Run commands in Termux environment for DSH Mobile.\n7. Termux killed by Android: follow the battery checklist.</string>
 </resources>
