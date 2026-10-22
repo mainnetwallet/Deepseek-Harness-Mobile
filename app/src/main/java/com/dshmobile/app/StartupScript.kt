@@ -13,7 +13,7 @@ import java.util.Base64
  *   dsh-start.sh stop     stop only the DSH process this script started
  */
 object StartupScript {
-    const val MARKER = "dsh-mobile-script-v3"
+    const val MARKER = "dsh-mobile-script-v4"
 
     // '§' stands for '$' so the template stays readable inside a Kotlin raw string.
     private val TEMPLATE = """
@@ -29,7 +29,8 @@ MODE="§{1:-termux}"
 is_up() { (exec 3<>"/dev/tcp/§HOST/§PORT") 2>/dev/null; }
 
 proc_start() {
-  [ -r "/proc/§1/stat" ] && sed 's/^.*) //' "/proc/§1/stat" | awk '{print §20}'
+  # Prints the start time of a live process; prints nothing for a missing or zombie (state Z) process.
+  [ -r "/proc/§1/stat" ] && sed 's/^.*) //' "/proc/§1/stat" | awk '§1 != "Z" {print §20}'
 }
 
 # True only for the process this script itself started (pid + start time match).
@@ -77,9 +78,13 @@ fi
 if [ -d "§LOCKDIR" ]; then
   mtime="§(stat -c %Y "§LOCKDIR" 2>/dev/null || echo 0)"
   age="§(( §(date +%s) - mtime ))"
-  # A fresh lock always counts (covers the instant before the pid file exists). An older lock only counts
-  # while the process this script started is still alive, so a crashed start never blocks a retry.
-  if [ "§age" -lt 10 ] || { [ "§age" -lt 60 ] && pid_is_ours; }; then
+  # A fresh lock counts while the pid file does not exist yet (the instant right after the lock is taken) or
+  # while the process this script started is still alive. A lock left behind by a crashed start never blocks a retry.
+  if [ ! -r "§PIDFILE" ] && [ "§age" -lt 10 ]; then
+    echo "start already in progress"
+    exit 0
+  fi
+  if [ "§age" -lt 60 ] && pid_is_ours; then
     echo "start already in progress"
     exit 0
   fi
