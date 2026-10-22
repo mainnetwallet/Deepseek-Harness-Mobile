@@ -48,13 +48,27 @@ class StartupScriptTest {
     }
 
     @Test fun crashedStartDoesNotBlockRetry() {
-        // A lock only blocks while the process we started is alive, or while the pid file does not exist yet.
-        assertTrue(script.contains("[ \"\$age\" -lt 60 ] && pid_is_ours; then"))
-        assertTrue(script.contains("[ ! -r \"\$PIDFILE\" ] && [ \"\$age\" -lt 10 ]"))
+        // The lock only serialises racing launches and goes stale after 10 s, so a crash never blocks a retry.
+        assertTrue(script.contains("[ \"\$age\" -lt 10 ]"))
+        assertTrue(script.contains("rm -rf \"\$LOCKDIR\"\n\n# IMPORTANT"))
         // A killed server can linger as a zombie; it must not count as "our process is alive".
         assertTrue(script.contains("!= \"Z\""))
         assertTrue(script.contains("exit 4"))
         assertTrue(script.contains("kill -0 \"\$DPID\""))
+    }
+
+    @Test fun scriptStaysAliveWhileServerRunsAndHoldsWakeLock() {
+        // Termux stops its foreground service when no task is left; the script must be that task.
+        assertTrue(script.contains("wait \"\$DPID\""))
+        assertTrue(script.contains("termux-wake-lock"))
+        assertTrue(script.contains("termux-wake-unlock"))
+    }
+
+    @Test fun aBootingServerIsNeverKilledByASecondStart() {
+        val check = script.indexOf("if pid_is_ours; then\n  pmtime")
+        val stop = script.indexOf("  stop_dsh\nfi", check)
+        assertTrue(check >= 0 && stop > check)
+        assertTrue(script.substring(check, stop).contains("-lt 180"))
     }
 
     @Test fun logIsBoundedAndAuthUrlReadFromWholeLog() {
